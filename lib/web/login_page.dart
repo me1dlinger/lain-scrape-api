@@ -34,8 +34,9 @@ String renderLoginPage({String? error, String returnTo = '/'}) {
         <input class="input" id="api-key" type="password" autocomplete="current-password"
                spellcheck="false" autocapitalize="off" aria-describedby="login-error" autofocus>
       </label>
-      <label class="login-remember">
+      <label class="switch login-remember">
         <input type="checkbox" id="remember" checked>
+        <span class="switch-track"><span class="switch-thumb"></span></span>
         <span>保持登录</span>
       </label>
       <div class="login-error" id="login-error" role="alert">$message</div>

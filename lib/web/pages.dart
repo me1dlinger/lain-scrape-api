@@ -29,8 +29,8 @@ String renderSearchPage() => _shell(
     </div>
     <div class="search-options">
       <div class="source-switch" role="group" aria-label="音源">
-        <label class="source-badge source-ncm"><input type="checkbox" value="netease" checked /> 网易云</label>
-        <label class="source-badge source-qq"><input type="checkbox" value="qq" checked /> QQ 音乐</label>
+        <label class="source-badge source-ncm"><input type="checkbox" value="netease" checked><span class="badge-box"></span>网易云</label>
+        <label class="source-badge source-qq"><input type="checkbox" value="qq" checked><span class="badge-box"></span>QQ 音乐</label>
       </div>
       <label class="select-wrap">
         <select class="field-select" id="key-limit" aria-label="每源数量">
@@ -40,7 +40,7 @@ String renderSearchPage() => _shell(
         </select>
         ${uiIcon('chevron')}
       </label>
-      <label class="switch-label"><input class="switch" type="checkbox" id="key-refresh" /> 跳过缓存</label>
+      <label class="switch"><input type="checkbox" id="key-refresh"><span class="switch-track"><span class="switch-thumb"></span></span><span class="switch-label">跳过缓存</span></label>
       <button class="btn btn-primary" type="submit" id="search-submit">搜索</button>
     </div>
     <p class="search-hints">标题留空时，会用文件名或目录推断；至少填写一项。</p>
@@ -138,7 +138,7 @@ String renderSearchPage() => _shell(
     for (const [source, list] of Object.entries(groups)) {
       for (const candidate of list) {
         const cover = candidate.cover && candidate.cover.thumbUrl
-          ? '<img class="card-cover" src="' + L.escapeHtml(candidate.cover.thumbUrl) + '" alt="" loading="lazy" />'
+          ? '<img class="card-cover" src="' + L.escapeHtml(candidate.cover.thumbUrl) + '" alt="" loading="lazy" onerror="this.hidden=true" />'
           : '<div class="card-cover card-cover-empty">' + L.escapeHtml(L.initials(candidate.title)) + '</div>';
         const album = [candidate.album, candidate.year].filter(Boolean).join(' · ');
         cards.push(
@@ -185,7 +185,7 @@ String renderSearchPage() => _shell(
       const cover = item.cover || {};
       const lyrics = item.lyrics || {};
       const art = cover.imageId
-        ? '<img class="detail-cover" src="/api/v1/images/' + encodeURIComponent(cover.imageId) + '?size=300" alt="封面" />'
+        ? '<img class="detail-cover" src="/api/v1/images/' + encodeURIComponent(cover.imageId) + '?size=300" alt="封面" onerror="this.hidden=true" />'
         : '<div class="detail-cover card-cover-empty">无封面</div>';
       const lyricText = lyrics.text
         ? '<pre class="lyric-text">' + L.escapeHtml(lyrics.text) + '</pre>'

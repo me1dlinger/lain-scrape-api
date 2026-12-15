@@ -1204,7 +1204,6 @@ kbd {
 
 /* ---------- kit: login + shared surfaces ---------- */
 .login-remember { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); padding: 2px; cursor: pointer; }
-.login-remember input { width: 15px; height: 15px; accent-color: var(--accent); }
 .panel-head .hint { text-align: right; }
 .stack { display: grid; gap: 16px; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -1218,6 +1217,15 @@ kbd {
 .kv dd { margin: 0; font-size: 13.5px; font-weight: 550; color: var(--text); overflow-wrap: anywhere; }
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--text-tertiary); }
+
+/* ---------- form controls: source badges ---------- */
+.source-badge { position: relative; }
+.source-badge input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.badge-box { width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.6; transition: background 0.16s, opacity 0.16s; flex: none; }
+.badge-box::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) scale(0.6); opacity: 0; transition: opacity 0.12s, transform 0.12s; margin-top: -2px; }
+.source-badge input:checked + .badge-box { background: currentColor; opacity: 1; }
+.source-badge input:checked + .badge-box::after { opacity: 1; transform: rotate(-45deg) scale(1); }
+.source-badge input:focus-visible + .badge-box { box-shadow: 0 0 0 3px var(--accent-weak); }
 ''';
 
 /// A tiny icon set. Keeping the paths inline means no icon font, no CDN and no
