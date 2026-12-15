@@ -87,13 +87,12 @@ class QqProvider extends ScrapeProvider {
     final req = asMap(root?['req_1']);
     final data = asMap(req?['data']);
     final body = asMap(data?['body']);
-    final songs = asList(body?['song']).isEmpty
-        ? asList(data?['song'])
-        : asList(body?['song']);
-    if (songs.isEmpty) {
+    final songs = _songList(body?['song']);
+    final merged = songs.isEmpty ? _songList(data?['song']) : songs;
+    if (merged.isEmpty) {
       return null;
     }
-    return songs
+    return merged
         .map(asMap)
         .whereType<Map<String, Object?>>()
         .map(_mapSong)
@@ -107,7 +106,7 @@ class QqProvider extends ScrapeProvider {
     }
     final root = asMap(response.jsonOrJsonp);
     final data = asMap(root?['data']);
-    final songs = asList(data?['song']);
+    final songs = _songList(data?['song']);
     if (songs.isEmpty) {
       return null;
     }
@@ -210,6 +209,16 @@ class QqProvider extends ScrapeProvider {
       );
     },
   );
+
+  /// Both QQ endpoints wrap the songs in `{"list": [...]}`; plain arrays are
+  /// tolerated so a minor upstream change does not empty every search.
+  static List<Object?> _songList(Object? value) {
+    final map = asMap(value);
+    if (map != null) {
+      return asList(map['list']);
+    }
+    return asList(value);
+  }
 
   RawCandidate _mapSong(Map<String, Object?> song) {
     final album = asMap(song['album']);
