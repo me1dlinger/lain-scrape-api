@@ -38,11 +38,11 @@ ${renderHeader(active: 'docs', trailing: '''
   <div class="docs-toolbar">
     <div class="segmented" id="docs-mode" role="tablist" aria-label="文档视图">
       <button type="button" class="active" data-mode="render">${uiIcon('eye')}预览</button>
-      <button type="button" data-mode="source">${uiIcon('code')}Markdown</button>
+      <button type="button" data-mode="source">${uiIcon('code')}原文</button>
     </div>
     <div class="toolbar-right">
       <button class="btn btn-secondary btn-sm" type="button" id="copy-markdown">
-        ${uiIcon('copy')}<span>复制 Markdown</span>
+        ${uiIcon('copy')}<span>复制原文</span>
       </button>
       <a class="btn btn-ghost btn-sm" href="/docs?raw=1" target="_blank" rel="noopener">
         ${uiIcon('external')}<span>原始文件</span>

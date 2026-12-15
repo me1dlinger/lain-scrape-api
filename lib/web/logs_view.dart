@@ -1,3 +1,4 @@
+import 'controls.dart';
 import 'theme.dart';
 
 /// Request-log panel: filters, table and pager.
@@ -8,17 +9,8 @@ import 'theme.dart';
 /// `window.LAIN_LOGS = { endpoint: '/api/logs', prefix: 'log' }` before loading
 /// the script.
 String logsPanel({String idPrefix = 'log', String title = '请求日志'}) {
-  String field(String name, String label, Map<String, String> options) {
-    final items = options.entries
-        .map((entry) =>
-            '<option value="${_escape(entry.key)}">${_escape(entry.value)}</option>')
-        .join();
-    return '''
-<label class="select-wrap">
-  <select class="field-select" id="$idPrefix-$name" aria-label="$label">$items</select>
-  ${uiIcon('chevron')}
-</label>''';
-  }
+  String field(String name, String label, Map<String, String> options) =>
+      dropdown(id: '$idPrefix-$name', options: options, ariaLabel: label);
 
   final status = field('status', '状态码', const {
     '': '全部状态',
@@ -206,10 +198,3 @@ String get logsJs => r'''
   }, 5000);
 })();
 ''';
-
-String _escape(String value) => value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');

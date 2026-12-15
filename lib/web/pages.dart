@@ -1,5 +1,6 @@
 import '../shared/service_info.dart';
 import 'logs_view.dart';
+import 'controls.dart';
 import 'theme.dart';
 
 String renderSearchPage() => _shell(
@@ -32,15 +33,10 @@ String renderSearchPage() => _shell(
         <label class="source-badge source-ncm"><input type="checkbox" value="netease" checked><span class="badge-box"></span>网易云</label>
         <label class="source-badge source-qq"><input type="checkbox" value="qq" checked><span class="badge-box"></span>QQ 音乐</label>
       </div>
-      <label class="select-wrap">
-        <select class="field-select" id="key-limit" aria-label="每源数量">
-          <option value="3">每源 3 首</option>
-          <option value="5" selected>每源 5 首</option>
-          <option value="10">每源 10 首</option>
-        </select>
-        ${uiIcon('chevron')}
-      </label>
       <label class="switch"><input type="checkbox" id="key-refresh"><span class="switch-track"><span class="switch-thumb"></span></span><span class="switch-label">跳过缓存</span></label>
+      <div class="dropdown-compact">
+        ${dropdown(id: 'key-limit', options: const {'3': '每源 3 首', '5': '每源 5 首', '10': '每源 10 首'}, value: '5', ariaLabel: '每源数量')}
+      </div>
       <button class="btn btn-primary" type="submit" id="search-submit">搜索</button>
     </div>
     <p class="search-hints">标题留空时，会用文件名或目录推断；至少填写一项。</p>

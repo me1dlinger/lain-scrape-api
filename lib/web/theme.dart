@@ -477,6 +477,9 @@ kbd {
 .search-options .grow { flex: 1 1 220px; min-width: 160px; }
 .search-options .id-field { flex: 0 1 210px; }
 .search-options .token-field { flex: 0 1 240px; }
+.search-options .dropdown-compact { flex: 0 0 auto; }
+.search-options .dropdown-compact .dropdown-trigger { width: auto; min-width: 0; }
+.search-options .dropdown-compact .dropdown-menu { min-width: 100%; }
 .search-hints {
   display: flex;
   align-items: center;
@@ -1295,8 +1298,8 @@ class NavTab {
 const List<NavTab> navTabs = [
   NavTab('home', '/', '搜索'),
   NavTab('jobs', '/jobs', '任务'),
-  NavTab('logs', '/logs', '日志'),
   NavTab('docs', '/docs', '文档'),
+  NavTab('logs', '/logs', '日志'),
 ];
 
 String renderHeader({required String active, String trailing = ''}) {

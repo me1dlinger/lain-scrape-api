@@ -267,11 +267,127 @@ String get appJs => r'''
     return value.slice(0, 2).toUpperCase();
   }
 
+  function initDropdowns(root) {
+    var scope = root || document;
+    Array.prototype.forEach.call(scope.querySelectorAll('[data-dropdown]'), function (box) {
+      if (box.getAttribute('data-bound') === '1') return;
+      box.setAttribute('data-bound', '1');
+      var trigger = box.querySelector('.dropdown-trigger');
+      var menu = box.querySelector('.dropdown-menu');
+      var input = box.querySelector('input[type="hidden"]');
+      var label = box.querySelector('.dropdown-label');
+      if (!trigger || !menu || !input || !label) return;
+
+      function closeMenu() {
+        box.classList.remove('open');
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+
+      function openMenu() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-dropdown].open'), function (other) {
+          if (other === box) return;
+          other.classList.remove('open');
+          var m = other.querySelector('.dropdown-menu');
+          if (m) m.hidden = true;
+        });
+        box.classList.add('open');
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+      }
+
+      trigger.addEventListener('click', function (event) {
+        event.stopPropagation();
+        if (box.classList.contains('open')) closeMenu(); else openMenu();
+      });
+
+      menu.addEventListener('click', function (event) {
+        var option = event.target.closest ? event.target.closest('.dropdown-option') : null;
+        if (!option) return;
+        var next = option.getAttribute('data-value') || '';
+        input.value = next;
+        label.textContent = option.textContent;
+        Array.prototype.forEach.call(menu.querySelectorAll('.dropdown-option'), function (item) {
+          var active = item === option;
+          item.classList.toggle('active', active);
+          item.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        closeMenu();
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+
+      trigger.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openMenu();
+        } else if (event.key === 'Escape') {
+          closeMenu();
+        }
+      });
+    });
+  }
+
+  function closeDropdowns() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dropdown].open'), function (box) {
+      box.classList.remove('open');
+      var menu = box.querySelector('.dropdown-menu');
+      if (menu) menu.hidden = true;
+    });
+  }
+
+  document.addEventListener('click', closeDropdowns);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeDropdowns();
+  });
+
+  function confirmDialog(options) {
+    options = options || {};
+    return new Promise(function (resolve) {
+      var wrap = document.createElement('div');
+      wrap.className = 'dialog-backdrop';
+      wrap.innerHTML = '<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="lain-dialog-title">' +
+        '<div class="dialog-icon">' + (ICONS.alert || '') + '</div>' +
+        '<h3 id="lain-dialog-title">' + escapeHtml(options.title || '确认操作') + '</h3>' +
+        (options.message ? '<p>' + escapeHtml(options.message) + '</p>' : '') +
+        '<div class="dialog-actions">' +
+        '<button class="btn btn-quiet" type="button" data-act="cancel">' +
+        escapeHtml(options.cancelLabel || '取消') + '</button>' +
+        '<button class="btn btn-danger" type="button" data-act="ok">' +
+        escapeHtml(options.confirmLabel || '确定') + '</button>' +
+        '</div></div>';
+      document.body.appendChild(wrap);
+      requestAnimationFrame(function () { wrap.classList.add('open'); });
+      function finish(value) {
+        wrap.classList.remove('open');
+        document.removeEventListener('keydown', onKey);
+        setTimeout(function () { wrap.remove(); }, 200);
+        resolve(value);
+      }
+      function onKey(event) {
+        if (event.key === 'Escape') finish(false);
+      }
+      wrap.addEventListener('click', function (event) {
+        if (event.target === wrap) { finish(false); return; }
+        var act = event.target.closest ? event.target.closest('[data-act]') : null;
+        if (act) finish(act.getAttribute('data-act') === 'ok');
+      });
+      document.addEventListener('keydown', onKey);
+      var ok = wrap.querySelector('[data-act="ok"]');
+      if (ok) ok.focus();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { initDropdowns(document); });
+  } else {
+    initDropdowns(document);
+  }
+
   window.Lain = {
     ICONS, $, $$, escapeHtml, formatNumber, formatBytes, formatDate, formatDateShort,
     relativeTime, formatDuration, formatUptime, toast, copyText, downloadText,
     downloadFilename, buildQuery, requestJSON, fetchTTML, formatMatch, sourceLabel,
-    sourceShort, debounce, clamp, initials
+    sourceShort, debounce, clamp, initials, initDropdowns, confirmDialog, confirm: confirmDialog
   };
 })();
 ''';

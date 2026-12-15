@@ -1,6 +1,6 @@
 services:
   lain-scrape-api:
-    image: meidlinger1024/lain-scrape-api:1.0.0
+    image: meidlinger1024/lain-scrape-api:latest
     container_name: lain-scrape-api
     restart: unless-stopped
     ports:
