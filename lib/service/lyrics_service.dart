@@ -141,7 +141,8 @@ class LyricsService {
     if (wants.contains('lyrics')) {
       final lyricsPart = await _lyricsPart(provider, sourceId);
       result['lyrics'] = lyricsPart;
-      result['hasLyrics'] = lyricsPart != null;
+      result['hasLyrics'] =
+          lyricsPart != null && !lyricsPart.containsKey('error');
     }
     return result;
   }
@@ -206,8 +207,8 @@ class LyricsService {
         return null;
       }
       return {'format': payload.format, 'text': payload.text, 'cached': false};
-    } on ApiFailure {
-      return null;
+    } on ApiFailure catch (failure) {
+      return {'error': failure.toSourceJson()};
     }
   }
 }
