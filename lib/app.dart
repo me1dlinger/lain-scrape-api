@@ -165,9 +165,7 @@ class App {
 
   Handler _buildHandler() {
     final api = ApiRoutes(this).router.call;
-    final pages = Pipeline()
-        .addMiddleware(_pageGate)
-        .addHandler(PageRoutes(this).router.call);
+    final pages = PageRoutes(this).router.call;
     return Pipeline()
         .addMiddleware(_requestContext)
         .addMiddleware(_limits)
@@ -256,17 +254,12 @@ class App {
     return inner(request);
   };
 
-  Handler _pageGate(Handler inner) => (request) async {
-    final path = request.requestedUri.path;
-    if (path.startsWith('/assets/') || path == '/favicon.svg') {
-      return inner(request);
-    }
-    final cookies = auth.renewalCookies(request);
+  /// Pages are gated on the server: without a valid session the visitor gets
+  /// the login card instead of a flash of the console underneath it.
+  Response page(Request request, Response Function() render) {
     if (!isAuthenticated(request)) {
       final response = Response.ok(
-        renderLoginPage(
-          returnTo: request.requestedUri.path,
-        ),
+        renderLoginPage(returnTo: _returnTarget(request)),
         headers: const {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': 'no-store',
@@ -274,14 +267,19 @@ class App {
       );
       return _decorate(request, response);
     }
-    final response = await inner(request);
-    return _decorate(
-      request,
-      cookies.isEmpty
-          ? response
-          : response.change(headers: {'set-cookie': cookies}),
-    );
-  };
+    final renewal = auth.renewalCookies(request);
+    final response = _decorate(request, render());
+    return renewal.isEmpty ? response : _withCookies(response, renewal);
+  }
+
+  String _returnTarget(Request request) {
+    final uri = request.requestedUri;
+    if (uri.path.isEmpty) return '/';
+    return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
+  }
+
+  Response _withCookies(Response response, List<String> cookies) =>
+      response.change(headers: {'set-cookie': cookies});
 
   Handler _logging(Handler inner) => (request) async {
     final stopwatch = Stopwatch()..start();

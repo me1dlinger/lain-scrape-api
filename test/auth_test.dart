@@ -176,34 +176,103 @@ void main() {
     expect(authed['authenticated'], isTrue);
   });
 
-  test('HTML pages are gated and assets are public', () async {
-    final loginPage = await harness.request(
-      'GET',
-      '/',
-      authenticated: false,
-    );
-    expect(loginPage.statusCode, 200);
-    expect(
-      loginPage.headers['content-type'],
-      contains('text/html'),
-    );
-    final html = await loginPage.readAsString();
-    expect(html, contains('id="api-key"'));
-    expect(html, isNot(contains('id="scrape-form"')));
+  test('every page shows the login card without a session', () async {
+    const pageShells = [
+      'id="scrape-form"',
+      'id="jobs-table"',
+      'id="log-summary"',
+      'id="docs-rendered"',
+    ];
+    const pages = <String, String>{
+      '/': 'var target = "/";',
+      '/jobs': 'var target = "/jobs";',
+      '/logs': 'var target = "/logs";',
+      '/docs': 'var target = "/docs";',
+      '/docs?raw=1': 'var target = "/docs?raw=1";',
+    };
+    for (final entry in pages.entries) {
+      final response = await harness.request(
+        'GET',
+        entry.key,
+        authenticated: false,
+      );
+      expect(response.statusCode, 200, reason: entry.key);
+      expect(
+        response.headers['content-type'],
+        contains('text/html'),
+        reason: entry.key,
+      );
+      final html = await response.readAsString();
+      expect(html, contains('id="login-form"'), reason: entry.key);
+      expect(html, contains(entry.value), reason: entry.key);
+      for (final shell in pageShells) {
+        expect(html, isNot(contains(shell)), reason: '${entry.key} $shell');
+      }
+    }
+  });
 
-    for (final path in ['/jobs', '/logs', '/docs']) {
-      final response = await harness.request('GET', path, authenticated: false);
-      expect(response.statusCode, 200);
-      expect(await response.readAsString(), contains('id="api-key"'));
+  test('a session opens every page without a key field', () async {
+    final login = await harness.request(
+      'POST',
+      '/api/auth/login',
+      authenticated: false,
+      body: {'key': 'test-key', 'remember': false},
+    );
+    final cookie = cookieFrom(login.headers['set-cookie'])!;
+
+    const pages = <String, String>{
+      '/': 'id="scrape-form"',
+      '/jobs': 'id="jobs-table"',
+      '/logs': 'id="log-summary"',
+      '/docs': 'id="docs-rendered"',
+    };
+    for (final entry in pages.entries) {
+      final response = await harness.request(
+        'GET',
+        entry.key,
+        authenticated: false,
+        headers: {'cookie': cookie},
+      );
+      expect(response.statusCode, 200, reason: entry.key);
+      final html = await response.readAsString();
+      expect(html, contains(entry.value), reason: entry.key);
+      expect(html, isNot(contains('id="login-form"')), reason: entry.key);
+      expect(html, isNot(contains('id="api-key"')), reason: entry.key);
+      expect(html, isNot(contains('type="password"')), reason: entry.key);
     }
 
-    expect((await harness.request('GET', '/assets/app.css', authenticated: false)).statusCode, 200);
-    expect((await harness.request('GET', '/assets/app.js', authenticated: false)).statusCode, 200);
-    expect((await harness.request('GET', '/favicon.svg', authenticated: false)).statusCode, 200);
-    expect((await harness.request('GET', '/health', authenticated: false)).statusCode, 200);
+    final raw = await harness.request(
+      'GET',
+      '/docs?raw=1',
+      authenticated: false,
+      headers: {'cookie': cookie},
+    );
+    expect(raw.statusCode, 200);
+    expect(raw.headers['content-type'], contains('text/markdown'));
+    expect(await raw.readAsString(), isNot(contains('id="login-form"')));
+  });
 
-    final console = await harness.request('GET', '/');
-    expect(await console.readAsString(), contains('id="scrape-form"'));
+  test('page assets stay public and carry no key handling', () async {
+    for (final path in ['/assets/app.css', '/assets/app.js', '/favicon.svg']) {
+      final response = await harness.request('GET', path, authenticated: false);
+      expect(response.statusCode, 200, reason: path);
+    }
+    expect(
+      (await harness.request(
+        'GET',
+        '/health',
+        authenticated: false,
+      )).statusCode,
+      200,
+    );
+    final appJs = await (await harness.request(
+      'GET',
+      '/assets/app.js',
+      authenticated: false,
+    )).readAsString();
+    expect(appJs, contains("credentials: 'same-origin'"));
+    expect(appJs, isNot(contains('X-API-Key')));
+    expect(appJs, isNot(contains('localStorage')));
   });
 
   test('request log never stores secret query parameters', () async {

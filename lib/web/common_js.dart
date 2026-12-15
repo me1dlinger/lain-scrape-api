@@ -183,7 +183,10 @@ String get appJs => r'''
   }
 
   async function requestJSON(path, options, params) {
-    const response = await fetch(buildQuery(path, params), options || {});
+    const response = await fetch(buildQuery(path, params), {
+      credentials: 'same-origin',
+      ...(options || {})
+    });
     let payload = null;
     try {
       payload = await response.json();
@@ -208,7 +211,7 @@ String get appJs => r'''
 
   async function fetchTTML(item, token) {
     const url = buildQuery('/api/ttml/' + encodeURIComponent(item.source) + '/' + encodeURIComponent(item.ttmlId), token ? { token } : null);
-    const response = await fetch(url);
+    const response = await fetch(url, { credentials: 'same-origin' });
     if (!response.ok) {
       let message = 'TTML 获取失败（HTTP ' + response.status + '）';
       try {

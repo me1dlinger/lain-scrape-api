@@ -11,18 +11,18 @@ import '../web/logs_view.dart';
 import '../web/pages.dart';
 import '../web/theme.dart';
 
-/// HTML console. The page gate in `App` wraps this router, so every route
-/// here is only reached by an authenticated visitor (assets are public and
-/// handled before the gate).
+/// HTML console. Every page handler goes through [App.page], which checks the
+/// session on the server and returns the login card instead of the page shell
+/// when there is none. Assets and the favicon stay public.
 class PageRoutes {
   PageRoutes(this.app);
 
   final App app;
 
   Router get router => Router()
-    ..get('/', (request) => _html(renderSearchPage()))
-    ..get('/jobs', (request) => _html(renderJobsPage()))
-    ..get('/logs', (request) => _html(renderLogsPage()))
+    ..get('/', _searchPage)
+    ..get('/jobs', _jobsPage)
+    ..get('/logs', _logsPage)
     ..get('/docs', _docs)
     ..get('/favicon.svg', _favicon)
     ..get('/assets/favicon.svg', _favicon)
@@ -39,6 +39,18 @@ class PageRoutes {
       '/assets/docs.js',
       _asset(docsJs, 'application/javascript; charset=utf-8'),
     );
+
+  Response _searchPage(Request request) =>
+      _page(request, () => _html(renderSearchPage()));
+
+  Response _jobsPage(Request request) =>
+      _page(request, () => _html(renderJobsPage()));
+
+  Response _logsPage(Request request) =>
+      _page(request, () => _html(renderLogsPage()));
+
+  Response _page(Request request, Response Function() render) =>
+      app.page(request, render);
 
   Response _html(String html) => Response.ok(
     html,
@@ -66,26 +78,29 @@ class PageRoutes {
       );
 
   Response _docs(Request request) {
-    final markdown = _readMarkdown();
-    if (request.requestedUri.queryParameters['raw'] == '1') {
-      return Response.ok(
-        markdown,
-        headers: const {
-          'content-type': 'text/markdown; charset=utf-8',
-          'cache-control': 'no-store',
-        },
+    final raw = request.requestedUri.queryParameters['raw'] == '1';
+    return _page(request, () {
+      final markdown = _readMarkdown();
+      if (raw) {
+        return Response.ok(
+          markdown,
+          headers: const {
+            'content-type': 'text/markdown; charset=utf-8',
+            'cache-control': 'no-store',
+          },
+        );
+      }
+      final sections = RegExp(r'^##\s', multiLine: true)
+          .allMatches(markdown)
+          .length;
+      return _html(
+        renderDocsPage(
+          markdown: markdown,
+          version: serviceVersion,
+          indexEntries: sections,
+        ),
       );
-    }
-    final sections = RegExp(r'^##\s', multiLine: true)
-        .allMatches(markdown)
-        .length;
-    return _html(
-      renderDocsPage(
-        markdown: markdown,
-        version: serviceVersion,
-        indexEntries: sections,
-      ),
-    );
+    });
   }
 
   String _readMarkdown() {
