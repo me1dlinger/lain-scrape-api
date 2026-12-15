@@ -463,12 +463,12 @@ class App {
     return raw.map((key, value) => MapEntry('$key', value));
   }
 
-  /// Health answers the protocol shape exactly: the payload alone, without
+  /// Health answers the bare payload shape: the payload alone, without
   /// the kit envelope mirror that would duplicate every field.
   Response plain(Request request, Map<String, Object?> payload) =>
       _decorate(request, jsonResponse(payload, status: 200));
 
-  /// Successful payloads carry the protocol fields at the top level and the
+  /// Successful payloads carry their business fields at the top level and the
   /// kit envelope fields the console and other Lain services expect.
   Response ok(
     Request request,

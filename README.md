@@ -66,13 +66,15 @@ dart run bin/lain_scrape_api.dart
 | `/` | 搜索候选、查看封面与歌词 |
 | `/jobs` | 批处理任务与音源状态 |
 | `/logs` | 请求日志 |
-| `/docs` | 接口文档 |
+| `/docs` | 接口手册（[docs/API.md](docs/API.md)） |
 | `/docs?raw=1` | 原始 Markdown |
 | `/health` | 存活检查 |
 
 除 `/health` 与静态资源外，所有页面都先校验登录 Cookie；未登录时服务端直接返回登录页，不会返回页面外壳。
 
 ## API
+
+完整的集成手册见 [docs/API.md](docs/API.md)：鉴权、参数、请求示例、成功响应与错误码。下表只是速览。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |

@@ -54,7 +54,7 @@ class LyricsPayload {
   );
 }
 
-/// The uniform cache descriptor of protocol §2.3.
+/// The cache descriptor carried by every cached payload.
 class CacheInfo {
   const CacheInfo({
     required this.hit,

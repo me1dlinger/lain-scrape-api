@@ -1,4 +1,4 @@
-/// Error codes of the protocol, with their HTTP status mapping.
+/// Error codes returned by the API, with their HTTP status mapping.
 abstract final class ErrorCode {
   static const invalidKey = 'invalid_key';
   static const invalidSize = 'invalid_size';
@@ -25,7 +25,7 @@ abstract final class ErrorCode {
   };
 }
 
-/// A protocol error that carries everything the JSON error object needs.
+/// An API error that carries everything the JSON error object needs.
 class ApiFailure implements Exception {
   ApiFailure(
     this.code,

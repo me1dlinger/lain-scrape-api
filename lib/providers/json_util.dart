@@ -34,7 +34,7 @@ int? asInt(Object? value) {
   return null;
 }
 
-/// Joins `singer[].name` / `ar[].name` style arrays with the protocol separator.
+/// Joins `singer[].name` / `ar[].name` style arrays with the metadata separator.
 String joinNames(Object? value) {
   final names = asList(value)
       .map((item) => asText(asMap(item)?['name'] ?? item))

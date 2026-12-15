@@ -83,7 +83,7 @@ void main() {
   });
 
   group('errors', () {
-    test('maps spec error codes to HTTP statuses', () {
+    test('maps error codes to HTTP statuses', () {
       expect(ErrorCode.statusOf(ErrorCode.invalidKey), 400);
       expect(ErrorCode.statusOf(ErrorCode.invalidSize), 400);
       expect(ErrorCode.statusOf(ErrorCode.invalidImage), 502);

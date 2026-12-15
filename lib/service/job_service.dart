@@ -542,7 +542,7 @@ class JobService {
   );
 
   Map<String, Object?> statusJson(JobRecord record) {
-    // The protocol reports per-item problems as an array; the per-source
+    // The API reports per-item problems as an array; the per-source
     // failure map is still useful for diagnostics, so it stays alongside.
     final errors = <Map<String, Object?>>[];
     final rows = _db.select(

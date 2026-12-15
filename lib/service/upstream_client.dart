@@ -51,7 +51,7 @@ class UpstreamResponse {
   Object? get jsonOrJsonp => json ?? jsonp;
 }
 
-/// Why an upstream call failed, before the protocol maps it to an error code.
+/// Why an upstream call failed, before it is mapped to an error code.
 class UpstreamFailure implements Exception {
   UpstreamFailure(
     this.message, {

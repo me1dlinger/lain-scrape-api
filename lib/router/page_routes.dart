@@ -103,8 +103,10 @@ class PageRoutes {
     });
   }
 
+  /// `/docs` renders the integration manual; the README is the fallback for an
+  /// image that ships without `docs/`.
   String _readMarkdown() {
-    for (final path in const ['README.md', 'docs/lain-scrape-api.md']) {
+    for (final path in const ['docs/API.md', 'README.md']) {
       final file = File(path);
       if (file.existsSync()) {
         return file.readAsStringSync();

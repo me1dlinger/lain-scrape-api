@@ -66,13 +66,15 @@ The host needs `libsqlite3.so.0`.
 | `/` | Search candidates, covers and lyrics |
 | `/jobs` | Batch jobs and source status |
 | `/logs` | Request log |
-| `/docs` | API reference |
+| `/docs` | Integration manual ([docs/API.md](docs/API.md)) |
 | `/docs?raw=1` | Raw Markdown |
 | `/health` | Liveness check |
 
 Every page except `/health` and static assets checks the login cookie first; without one, the server returns the login page and never the page shell.
 
 ## API
+
+The full integration manual is [docs/API.md](docs/API.md): authentication, parameters, request examples, success payloads and error codes. The table below is only an overview.
 
 | Method | Path | Contents |
 | --- | --- | --- |
