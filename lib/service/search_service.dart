@@ -360,14 +360,22 @@ class SearchService {
         limit: options.limitPerSource,
         score: options.score,
       );
-      groups[source] = [
-        for (final candidate in ranked)
+      final items = <ScrapeCandidate>[];
+      for (final candidate in ranked) {
+        final url = candidate.raw.coverUrl;
+        if (url != null && url.isNotEmpty) {
+          // One cheap upsert per candidate: no download until the browser asks.
+          images.recordSource(source: candidate.raw.source, url: url);
+        }
+        items.add(
           ScrapeCandidate(
             raw: candidate.raw,
             score: candidate.score,
             image: _imageFor(candidate.raw),
           ),
-      ];
+        );
+      }
+      groups[source] = items;
     }
     return groups;
   }

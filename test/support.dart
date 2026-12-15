@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -35,18 +36,64 @@ class OfflineClient implements UpstreamClient {
   void close() {}
 }
 
+/// An upstream that serves [bytes] for every image request and counts calls.
+class FakeUpstream implements UpstreamClient {
+  FakeUpstream(this.bytes, {this.failStatus});
+
+  final Uint8List bytes;
+  int? failStatus;
+  int gets = 0;
+  final List<Uri> requested = [];
+
+  /// When set, a GET waits for the completer, so tests can overlap requests.
+  Completer<void>? gate;
+
+  @override
+  Future<UpstreamResponse> get(
+    Uri url, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    gets++;
+    requested.add(url);
+    final wait = gate;
+    if (wait != null) {
+      await wait.future;
+    }
+    final status = failStatus ?? 200;
+    return UpstreamResponse(
+      statusCode: status,
+      bodyBytes: status == 200 ? bytes : Uint8List(0),
+      headers: const {'content-type': 'image/jpeg'},
+      url: url,
+    );
+  }
+
+  @override
+  Future<UpstreamResponse> post(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+    Duration? timeout,
+  }) async => throw StateError('fake upstream does not accept POST');
+
+  @override
+  void close() {}
+}
+
 class FakeProvider extends ScrapeProvider {
   FakeProvider({
     required super.cache,
     required super.runtime,
     required super.cacheConfig,
+    required super.client,
     this.candidates = const [],
     this.detailCandidate,
     this.lyricText,
     this.searchFailure,
     this.detailFailure,
     this.lyricsFailure,
-  }) : super(client: OfflineClient());
+  });
 
   final List<RawCandidate> candidates;
   final RawCandidate? detailCandidate;
@@ -185,6 +232,7 @@ Future<TestApp> createTestApp({
   Map<String, ApiFailure>? failures,
   List<String>? enabledSources,
   bool? enabled,
+  UpstreamClient? providerClient,
   Map<String, String> extraEnv = const {},
 }) async {
   final dir = Directory.systemTemp.createTempSync('lain-scrape-test-');
@@ -214,6 +262,7 @@ Future<TestApp> createTestApp({
           cache: cache,
           runtime: runtime,
           cacheConfig: config.cache,
+          client: providerClient ?? OfflineClient(),
           candidates: candidates
               .where((item) => item.source == id)
               .toList(growable: false),

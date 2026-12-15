@@ -5,9 +5,11 @@ import 'package:shelf_router/shelf_router.dart';
 
 import '../app.dart';
 import '../model/api_error.dart';
+import '../model/scrape_candidate.dart';
 import '../model/scrape_key.dart';
 import '../service/job_service.dart';
 import '../service/search_service.dart';
+import '../service/upstream_client.dart';
 import '../shared/response.dart';
 import '../shared/service_info.dart';
 
@@ -305,13 +307,13 @@ class ApiRoutes {
     if (!app.images.sizeSupported(size)) {
       throw ApiFailure.invalidSize('size must be orig, 300 or 512');
     }
-    final meta = app.images.lookup(imageId);
+    var meta = app.images.lookup(imageId);
     if (meta == null || !app.images.fileExists(imageId)) {
-      throw ApiFailure.notFound('image not cached');
+      meta = await _downloadImage(imageId, meta);
     }
     final bytes = app.images.read(imageId, size);
     if (bytes == null) {
-      throw ApiFailure.notFound('image not cached');
+      throw ApiFailure.notFound('image unavailable');
     }
     final orig = app.images.read(imageId, 'orig');
     final etag = orig == null ? '"$imageId"' : '"${app.images.etag(imageId, orig)}"';
@@ -330,6 +332,41 @@ class ApiRoutes {
       return Response.ok(null, headers: headers);
     }
     return Response.ok(bytes, headers: headers);
+  }
+
+  /// Fetch a missing image from its recorded upstream coordinates.
+  ///
+  /// Unknown ids stay 404; upstream failures become 502, never a 500.
+  Future<StoredImageMeta> _downloadImage(
+    String imageId,
+    StoredImageMeta? cached,
+  ) async {
+    final recorded = app.images.lookupSource(imageId);
+    final source = recorded?.source ?? cached?.source;
+    final url = recorded?.url ?? cached?.upstreamUrl;
+    if (source == null || url == null) {
+      throw ApiFailure.notFound('image unavailable');
+    }
+    final provider = app.providers[source];
+    if (provider == null || !provider.config.enabled) {
+      throw ApiFailure.notFound('image unavailable');
+    }
+    try {
+      return await app.images.resolveById(
+        imageId: imageId,
+        source: source,
+        url: url,
+        client: provider.client,
+        runtime: provider.runtime,
+        timeout: provider.timeout,
+      );
+    } on ApiFailure {
+      rethrow;
+    } on UpstreamFailure {
+      throw ApiFailure.upstreamError(source, 'image unavailable');
+    } catch (_) {
+      throw ApiFailure.upstreamError(source, 'image unavailable');
+    }
   }
 
   // --------------------------------------------------------- resolve, lyrics

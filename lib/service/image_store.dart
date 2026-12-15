@@ -12,6 +12,14 @@ import '../model/scrape_candidate.dart';
 import 'source_runtime.dart';
 import 'upstream_client.dart';
 
+/// Where an image id came from, recorded without downloading the image yet.
+class ImageSourceRef {
+  const ImageSourceRef({required this.source, required this.url});
+
+  final String source;
+  final String url;
+}
+
 /// Persistent image cache: original bytes plus generated 300/512 variants.
 ///
 /// Validation happens before anything touches the disk: JPEG or PNG magic,
@@ -37,6 +45,14 @@ class ImageStore {
         last_access INTEGER NOT NULL
       )
     ''');
+    _db.execute('''
+      CREATE TABLE IF NOT EXISTS image_sources (
+        image_id TEXT PRIMARY KEY,
+        source TEXT NOT NULL,
+        upstream_url TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
     Directory(directory).createSync(recursive: true);
   }
 
@@ -45,6 +61,7 @@ class ImageStore {
   final int limitBytes;
   final int maxBytes;
   final Map<String, String> _etags = {};
+  final Map<String, Future<StoredImageMeta>> _inFlight = {};
 
   static const List<int> _pngMagic = [0x89, 0x50, 0x4E, 0x47];
 
@@ -106,6 +123,78 @@ class ImageStore {
     return runtime.run(SourceLane.cover, interactive: interactive, body: download);
   }
 
+  /// Records which upstream URL an image id came from without downloading it.
+  ///
+  /// Search results call this once per candidate. The mapping outlives cache
+  /// eviction, so [resolveById] can fetch the image again later.
+  void recordSource({required String source, required String url}) {
+    if (url.isEmpty) {
+      return;
+    }
+    _db.execute(
+      'INSERT INTO image_sources(image_id, source, upstream_url, created_at) '
+      'VALUES(?, ?, ?, ?) ON CONFLICT(image_id) DO NOTHING',
+      [
+        imageIdFor(url, source),
+        source,
+        url,
+        DateTime.now().millisecondsSinceEpoch,
+      ],
+    );
+  }
+
+  /// The recorded upstream coordinates for [imageId], or null when unknown.
+  ImageSourceRef? lookupSource(String imageId) {
+    final rows = _db.select(
+      'SELECT source, upstream_url FROM image_sources WHERE image_id = ?',
+      [imageId],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return ImageSourceRef(
+      source: rows.first['source'] as String,
+      url: rows.first['upstream_url'] as String,
+    );
+  }
+
+  /// Resolve [imageId] from its recorded upstream coordinates.
+  ///
+  /// Concurrent requests for the same id share one download; a failure clears
+  /// the slot so a later request may try again.
+  Future<StoredImageMeta> resolveById({
+    required String imageId,
+    required String source,
+    required String url,
+    required UpstreamClient client,
+    SourceRuntime? runtime,
+    bool interactive = true,
+    Duration timeout = const Duration(seconds: 10),
+  }) {
+    final existing = lookup(imageId);
+    if (existing != null && fileExists(imageId)) {
+      _touch(imageId);
+      return Future.value(existing);
+    }
+    final pending = _inFlight[imageId];
+    if (pending != null) {
+      return pending;
+    }
+    final future =
+        resolve(
+          source: source,
+          url: url,
+          client: client,
+          runtime: runtime,
+          interactive: interactive,
+          timeout: timeout,
+        ).whenComplete(() {
+          _inFlight.remove(imageId);
+        });
+    _inFlight[imageId] = future;
+    return future;
+  }
+
   StoredImageMeta ingest({
     required String source,
     required String url,
@@ -128,6 +217,7 @@ class ImageStore {
       'height, orig_bytes, created_at, last_access) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [imageId, source, url, mime, decoded.width, decoded.height, bytes.length, now, now],
     );
+    recordSource(source: source, url: url);
     _etags.remove(imageId);
     _evictIfNeeded();
     return StoredImageMeta(
