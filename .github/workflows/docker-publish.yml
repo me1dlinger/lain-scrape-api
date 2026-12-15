@@ -1,0 +1,181 @@
+name: Build and Push Multi-Arch Docker Image
+
+# 打 tag 即构建并推送，例如:
+#   git tag v1.0.0 && git push origin v1.0.0
+# 产物标签: 1.0.0 / latest
+#
+# 也可以直接在 Actions 页面手动触发，并追加一个自定义标签。
+#
+# 推送到 Docker Hub 的 meidlinger1024/lain-scrape-api，需要配置
+# DOCKERHUB_USERNAME / DOCKERHUB_TOKEN 两个 secret。
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      push:
+        description: "Push the image to Docker Hub"
+        type: boolean
+        default: true
+      tag:
+        description: "Extra image tag (optional, e.g. test). Defaults to short SHA."
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  DOCKERHUB_IMAGE: meidlinger1024/lain-scrape-api
+  PLATFORMS: linux/amd64,linux/arm64
+  DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+  DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: "3.9.2"
+
+      - name: Install the SQLite runtime
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-0
+
+      - name: Resolve dependencies
+        run: dart pub get
+
+      - name: Analyze
+        run: dart analyze --fatal-infos
+
+      - name: Test
+        run: dart test
+
+  # Compile once per architecture, on a runner of that architecture.
+  #
+  # `dart compile exe` emits a native executable, so the arm64 binary has to be
+  # compiled on arm64. Nothing is pushed here: the binaries are handed to the
+  # publish job, which builds and pushes one multi-platform image.
+  compile:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: "3.9.2"
+
+      - name: Resolve dependencies
+        run: dart pub get
+
+      - name: Compile the server for ${{ matrix.arch }}
+        run: |
+          mkdir -p build
+          dart compile exe bin/lain_scrape_api.dart -o build/lain_scrape_api-${{ matrix.arch }}
+          file build/lain_scrape_api-${{ matrix.arch }}
+
+      - name: Upload the binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.arch }}
+          path: build/lain_scrape_api-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [compile]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the compiled binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*
+          path: build
+          merge-multiple: true
+
+      - name: Check both binaries are there
+        run: ls -la build && file build/lain_scrape_api-*
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Compute image tags
+        id: tags
+        run: |
+          set -euo pipefail
+          version=""
+          tags=""
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${GITHUB_REF#refs/tags/v}"
+            tags="${DOCKERHUB_IMAGE}:${version}
+          ${DOCKERHUB_IMAGE}:latest"
+          else
+            short="${GITHUB_SHA::7}"
+            tags="${DOCKERHUB_IMAGE}:${short}"
+            if [[ -n "${{ inputs.tag }}" ]]; then
+              tags="${tags}
+          ${DOCKERHUB_IMAGE}:${{ inputs.tag }}"
+            fi
+          fi
+          tags="$(echo "$tags" | sed '/^$/d')"
+          echo "tags<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$tags" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+          echo "$tags"
+
+      - name: Build and push (linux/amd64 + linux/arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: ${{ env.PLATFORMS }}
+          push: ${{ github.event_name == 'push' || inputs.push }}
+          tags: ${{ steps.tags.outputs.tags }}
+          # 关闭 provenance/SBOM，保持 manifest 简洁、兼容新版 docker pull
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Summary
+        run: |
+          echo "### Image pushed" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Platforms: \`linux/amd64\`, \`linux/arm64\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.tags.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"

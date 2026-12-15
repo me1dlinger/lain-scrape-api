@@ -1,0 +1,17 @@
+# Dart / server
+.dart_tool/
+.packages
+build/
+config.conf
+
+# Runtime data: sqlite, logs, image cache
+data/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+*.iml
+
+# Local test artefacts
+*.log

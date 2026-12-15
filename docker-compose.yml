@@ -1,0 +1,18 @@
+services:
+  lain-scrape-api:
+    image: meidlinger1024/lain-scrape-api:1.0.0
+    container_name: lain-scrape-api
+    restart: unless-stopped
+    ports:
+      - "8385:8385"
+    environment:
+      PORT: "8385"
+      DATA_DIR: /data
+      API_KEY: admin@scrape
+      RATE_LIMIT_PER_MINUTE: "600"
+      # NETEASE_ENABLED: "true"
+      # QQ_ENABLED: "true"
+      # NETEASE_PROXY: http://host.docker.internal:7890
+    volumes:
+      - ./data:/data
+      # - ./config.conf:/app/config.conf:ro

@@ -1,0 +1,62 @@
+# Copy to config.conf. Environment variables override values in this file.
+# Precedence: env > config.conf > built-in defaults.
+
+[server]
+# port = 8385
+# data_dir = ./data
+
+[api]
+api_key = admin@scrape
+# rate_limit = 600
+
+[log]
+retention_days = 30
+
+[upstream]
+# Public base URL used when building image links. Empty derives it per request.
+# base_url = https://scrape.example.com
+
+[netease]
+enabled = true
+timeout_ms = 8000
+# HTTP proxy for this source only, e.g. http://127.0.0.1:7890
+proxy =
+search_per_minute = 12
+search_burst = 3
+detail_per_minute = 40
+lyric_per_minute = 40
+cover_per_minute = 30
+concurrency = 1
+detail_concurrency = 4
+
+[qq]
+enabled = true
+timeout_ms = 8000
+proxy =
+search_per_minute = 12
+search_burst = 3
+detail_per_minute = 20
+lyric_per_minute = 20
+cover_per_minute = 15
+concurrency = 1
+detail_concurrency = 2
+
+[jobs]
+start_delay_max_ms = 3000
+delay_ms = 350
+jitter_ms = 200
+chunk_pause_min_ms = 3000
+chunk_pause_max_ms = 8000
+queue_limit = 200
+
+[cache]
+search_ttl_ms = 86400000
+negative_search_ttl_ms = 600000
+detail_ttl_ms = 604800000
+lyrics_ttl_ms = 2592000000
+empty_lyrics_ttl_ms = 86400000
+candidates_ttl_ms = 21600000
+
+[images]
+cache_limit_bytes = 2147483648
+max_bytes = 5242880

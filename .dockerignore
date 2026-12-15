@@ -1,0 +1,11 @@
+.git/
+.dart_tool/
+**/.dart_tool/
+build/*
+!build/lain_scrape_api-*
+test/
+tool/
+.github/
+config.conf
+data/
+*.log
