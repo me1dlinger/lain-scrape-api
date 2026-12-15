@@ -320,7 +320,7 @@ class ApiRoutes {
     final ifNoneMatch = request.headers['if-none-match']?.trim();
     final headers = {
       'content-type': meta.mime,
-      'cache-control': 'public, max-age=31536000, immutable',
+      'cache-control': 'private, max-age=31536000, immutable',
       'etag': etag,
       'x-image-source': meta.source,
       'access-control-allow-origin': '*',
