@@ -42,14 +42,14 @@ class ApiRoutes {
 
   // ------------------------------------------------------------------ basics
 
-  Response _liveness(Request request) => app.ok(request, {
+  Response _liveness(Request request) => app.plain(request, {
     'status': 'ok',
     'service': 'lain-scrape-api',
     'version': serviceVersion,
     'uptimeMs': app.uptimeMs,
   });
 
-  Response _health(Request request) => app.ok(request, {
+  Response _health(Request request) => app.plain(request, {
     'ok': true,
     'version': serviceVersion,
     'uptimeMs': app.uptimeMs,
