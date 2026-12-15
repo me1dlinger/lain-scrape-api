@@ -7,12 +7,12 @@ services:
       - "8385:8385"
     environment:
       PORT: "8385"
-      DATA_DIR: /data
+      DATA_DIR: /app/data
       API_KEY: admin@scrape
       RATE_LIMIT_PER_MINUTE: "600"
       # NETEASE_ENABLED: "true"
       # QQ_ENABLED: "true"
       # NETEASE_PROXY: http://host.docker.internal:7890
     volumes:
-      - ./data:/data
+      - ./lain-scrape-data:/app/data
       # - ./config.conf:/app/config.conf:ro

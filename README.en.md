@@ -24,7 +24,7 @@ Metadata scraping for a music library: search NetEase Cloud Music and QQ Music b
 docker run -d --name lain-scrape-api \
   -p 8385:8385 \
   -e API_KEY=change-me \
-  -v "$PWD/lain-scrape-data:/data" \
+  -v "$PWD/lain-scrape-data:/app/data" \
   --restart unless-stopped \
   meidlinger1024/lain-scrape-api:latest
 ```
@@ -42,11 +42,11 @@ services:
       - "8385:8385"
     environment:
       PORT: "8385"
-      DATA_DIR: /data
+      DATA_DIR: /app/data
       API_KEY: change-me
       RATE_LIMIT_PER_MINUTE: "600"
     volumes:
-      - ./data:/data
+      - ./lain-scrape-data:/app/data
     restart: unless-stopped
 ```
 
@@ -183,7 +183,7 @@ Jobs, cache and images:
 
 A `v*` tag triggers the workflow: `dart analyze --fatal-infos` and `dart test` run first, then `dart compile exe` runs on `linux/amd64` and `linux/arm64` runners, and the multi-arch image is built and pushed to `meidlinger1024/lain-scrape-api` tagged with the full version and `latest`. The repository needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets.
 
-The image is based on `debian:bookworm-slim` and contains the precompiled binary, `README.md`, `docs/` and `config.conf.example`; it needs `libsqlite3.so.0` at runtime, and `/data` is the persistent volume. The workflow can also be started manually from the Actions page.
+The image is based on `debian:bookworm-slim` and contains the precompiled binary, `README.md`, `docs/` and `config.conf.example`; it needs `libsqlite3.so.0` at runtime, and `/app/data` is the persistent volume. The workflow can also be started manually from the Actions page.
 
 ```sh
 git tag v1.0.0

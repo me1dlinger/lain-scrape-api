@@ -30,14 +30,14 @@ COPY docs/ /app/docs/
 COPY config.conf.example /app/config.conf.example
 
 RUN chmod +x /app/lain_scrape_api \
-    && mkdir -p /data
+    && mkdir -p /app/data
 
 ENV PORT=8385
-ENV DATA_DIR=/data
+ENV DATA_DIR=/app/data
 ENV API_KEY=admin@scrape
 ENV CONFIG_FILE=/app/config.conf
 
 EXPOSE 8385
-VOLUME ["/data"]
+VOLUME ["/app/data"]
 
 ENTRYPOINT ["/app/lain_scrape_api"]

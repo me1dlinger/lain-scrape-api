@@ -24,7 +24,7 @@
 docker run -d --name lain-scrape-api \
   -p 8385:8385 \
   -e API_KEY=change-me \
-  -v "$PWD/lain-scrape-data:/data" \
+  -v "$PWD/lain-scrape-data:/app/data" \
   --restart unless-stopped \
   meidlinger1024/lain-scrape-api:latest
 ```
@@ -42,11 +42,11 @@ services:
       - "8385:8385"
     environment:
       PORT: "8385"
-      DATA_DIR: /data
+      DATA_DIR: /app/data
       API_KEY: change-me
       RATE_LIMIT_PER_MINUTE: "600"
     volumes:
-      - ./data:/data
+      - ./lain-scrape-data:/app/data
     restart: unless-stopped
 ```
 
@@ -183,7 +183,7 @@ curl -s -H 'X-API-Key: admin@scrape' \
 
 推送 `v*` 标签触发 workflow：先运行 `dart analyze --fatal-infos` 与 `dart test`，再分别在 `linux/amd64`、`linux/arm64` 运行器上执行 `dart compile exe`，最后构建并推送多架构镜像到 `meidlinger1024/lain-scrape-api`，标签为完整版本号与 `latest`。仓库需要 Secrets `DOCKERHUB_USERNAME` 与 `DOCKERHUB_TOKEN`。
 
-镜像基于 `debian:bookworm-slim`，包含预编译二进制、`README.md`、`docs/` 与 `config.conf.example`，运行时需要 `libsqlite3.so.0`；持久化卷为 `/data`。也可在 Actions 页面手动触发。
+镜像基于 `debian:bookworm-slim`，包含预编译二进制、`README.md`、`docs/` 与 `config.conf.example`，运行时需要 `libsqlite3.so.0`；持久化卷为 `/app/data`。也可在 Actions 页面手动触发。
 
 ```sh
 git tag v1.0.0
