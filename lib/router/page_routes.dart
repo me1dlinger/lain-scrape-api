@@ -10,6 +10,7 @@ import '../web/docs_page.dart';
 import '../web/logs_view.dart';
 import '../web/pages.dart';
 import '../web/theme.dart';
+import '../shared/favicon.dart';
 
 /// HTML console. Every page handler goes through [App.page], which checks the
 /// session on the server and returns the login card instead of the page shell
@@ -60,13 +61,7 @@ class PageRoutes {
     },
   );
 
-  Response _favicon(Request request) => Response.ok(
-    faviconSvg,
-    headers: const {
-      'content-type': 'image/svg+xml',
-      'cache-control': 'public, max-age=86400',
-    },
-  );
+  Response _favicon(Request request) => faviconResponse(request, faviconSvg);
 
   Response Function(Request) _asset(String body, String type) =>
       (request) => Response.ok(

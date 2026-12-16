@@ -35,7 +35,7 @@ http://localhost:8385
 `/health` 与 `/api/v1/health` 直接返回裸对象，没有外层结构：
 
 ```json
-{"status": "ok", "service": "lain-scrape-api", "version": "1.0.1", "uptimeMs": 66595}
+{"status": "ok", "service": "lain-scrape-api", "version": "1.0.2", "uptimeMs": 66595}
 ```
 
 其余 JSON 接口返回 `{code, msg, body}` 外层，**同时**把业务字段平铺在顶层，`body` 是同一份内容的副本。因此 `data.requestId` 与 `data.body.requestId` 等价，客户端任取其一。
@@ -198,7 +198,7 @@ x-request-id: req_1a278680a6e34756a
 **响应 200**
 
 ```json
-{"status": "ok", "service": "lain-scrape-api", "version": "1.0.1", "uptimeMs": 66595}
+{"status": "ok", "service": "lain-scrape-api", "version": "1.0.2", "uptimeMs": 66595}
 ```
 
 | 字段 | 类型 | 说明 |
@@ -234,7 +234,7 @@ curl http://localhost:8385/health
 ```json
 {
   "ok": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "uptimeMs": 66627,
   "startedAt": "2026-12-15T06:31:55.579758Z",
   "sources": [

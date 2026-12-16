@@ -1314,10 +1314,12 @@ String renderHeader({required String active, String trailing = ''}) {
   <div class="header-inner">
     <a class="brand" href="/" aria-label="$serviceTitle API">
       <span class="brand-mark">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 16.5V7.2l9-1.6v8.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="4.9" cy="16.7" r="2.2" fill="currentColor"/>
-          <circle cx="13.9" cy="15.2" r="2.2" fill="currentColor"/>
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 37v6.5a4.5 4.5 0 0 0 4.5 4.5h23a4.5 4.5 0 0 0 4.5-4.5V37"/>
+            <path d="M32 16v16"/>
+            <path d="M24.5 25.5l7.5 7.5 7.5-7.5"/>
+          </g>
         </svg>
       </span>
       <span class="brand-text"><strong>$serviceTitle</strong><span>$serviceSubtitle</span></span>
@@ -1346,10 +1348,10 @@ String renderFooter() => '''
 const String faviconSvg = '''
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="16" fill="#0071e3"/>
-  <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="29" cy="28" r="11"/>
-    <path d="M37.5 36.5L48 47"/>
-    <path d="M23 28h12M29 22v12"/>
+  <g fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 37v6.5a4.5 4.5 0 0 0 4.5 4.5h23a4.5 4.5 0 0 0 4.5-4.5V37"/>
+    <path d="M32 16v16"/>
+    <path d="M24.5 25.5l7.5 7.5 7.5-7.5"/>
   </g>
 </svg>
 ''';

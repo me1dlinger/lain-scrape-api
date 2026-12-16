@@ -186,8 +186,8 @@ curl -s -H 'X-API-Key: admin@scrape' \
 镜像基于 `debian:bookworm-slim`，包含预编译二进制、`README.md`、`docs/` 与 `config.conf.example`，运行时需要 `libsqlite3.so.0`；持久化卷为 `/app/data`。也可在 Actions 页面手动触发。
 
 ```sh
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
 ## 开发

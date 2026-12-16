@@ -186,8 +186,8 @@ A `v*` tag triggers the workflow: `dart analyze --fatal-infos` and `dart test` r
 The image is based on `debian:bookworm-slim` and contains the precompiled binary, `README.md`, `docs/` and `config.conf.example`; it needs `libsqlite3.so.0` at runtime, and `/app/data` is the persistent volume. The workflow can also be started manually from the Actions page.
 
 ```sh
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
 ## Development

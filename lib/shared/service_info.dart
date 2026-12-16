@@ -17,7 +17,7 @@ const String serviceTitle = 'Lain Scrape';
 const String serviceSubtitle = 'Metadata API';
 
 /// Released version, reported by `/api/v1/health`.
-const String serviceVersion = '1.0.1';
+const String serviceVersion = '1.0.2';
 
 /// Built-in key used when `API_KEY` and the config file leave it empty.
 const String defaultApiKey = 'admin@scrape';
